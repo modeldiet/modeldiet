@@ -13,6 +13,8 @@ from sklearn.ensemble import RandomForestClassifier
 from modeldiet import ProfileResult, profile
 from modeldiet.benchmark import run_repeated_benchmark
 
+pytestmark = pytest.mark.integration
+
 
 def _read_json(path):
     """Read and deserialize a JSON file."""

@@ -32,6 +32,12 @@ dev = [
 [tool.setuptools]
 package-dir = {"" = "src"}
 
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: End-to-end integration tests",
+]
+
 [project.scripts]
 modeldiet-report = "modeldiet.visualization.cli:main"
 modeldiet = "modeldiet.visualization.cli:main"
