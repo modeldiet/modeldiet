@@ -1,38 +1,67 @@
+"""Tests for benchmark execution and backward compatibility."""
+
 import json
 from pathlib import Path
 from subprocess import CompletedProcess
+
+import pytest
 
 from modeldiet.benchmark import runner
 from modeldiet.profiling import benchmark
 
 
-def _successful_benchmark_run(command, **kwargs):
-    output_path = Path(command[command.index("--output") + 1])
-    output_path.write_text(json.dumps({"training_time": 1.0}))
-    return CompletedProcess(command, 0, stdout="run complete", stderr="")
+@pytest.fixture
+def mock_benchmark_run(monkeypatch):
+    """Mock successful benchmark subprocess execution."""
+
+    def successful_run(command, **kwargs):
+        output_index = command.index("--output") + 1
+        output_path = Path(command[output_index])
+
+        output_path.write_text(
+            json.dumps({"training_time": 1.0}),
+            encoding="utf-8",
+        )
+
+        return CompletedProcess(
+            args=command,
+            returncode=0,
+            stdout="run complete",
+            stderr="",
+        )
+
+    monkeypatch.setattr(runner.subprocess, "run", successful_run)
 
 
-def test_repeated_benchmark_uses_configured_output_directory(tmp_path, monkeypatch):
-    output_dir = tmp_path / "benchmark-results"
-    monkeypatch.setattr(runner.subprocess, "run", _successful_benchmark_run)
+class TestBenchmarkRunner:
+    """Test benchmark execution and output directory handling."""
 
-    runner.run_repeated_benchmark("lr", repetitions=1, output_dir=output_dir)
+    def test_configured_output_directory(self, tmp_path, mock_benchmark_run):
+        output_dir = tmp_path / "benchmark-results"
 
-    assert (output_dir / "raw_runs" / "lr_run_1.json").is_file()
-    assert (output_dir / "summaries" / "lr_summary.json").is_file()
+        runner.run_repeated_benchmark(
+            "lr",
+            repetitions=1,
+            output_dir=output_dir,
+        )
 
+        raw_path = output_dir / "raw_runs" / "lr_run_1.json"
+        summary_path = output_dir / "summaries" / "lr_summary.json"
 
-def test_legacy_benchmark_import_is_a_compatibility_delegate():
-    assert benchmark.run_repeated_benchmark is runner.run_repeated_benchmark
+        assert raw_path.is_file()
+        assert summary_path.is_file()
 
+    def test_default_output_directory(self, tmp_path, monkeypatch, mock_benchmark_run):
+        monkeypatch.chdir(tmp_path)
 
-def test_repeated_benchmark_defaults_to_working_directory_results(
-    tmp_path, monkeypatch
-):
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(runner.subprocess, "run", _successful_benchmark_run)
+        runner.run_repeated_benchmark("lr", repetitions=1)
 
-    runner.run_repeated_benchmark("lr", repetitions=1)
+        output_dir = tmp_path / "results"
+        raw_path = output_dir / "raw_runs" / "lr_run_1.json"
+        summary_path = output_dir / "summaries" / "lr_summary.json"
 
-    assert (tmp_path / "results" / "raw_runs" / "lr_run_1.json").is_file()
-    assert (tmp_path / "results" / "summaries" / "lr_summary.json").is_file()
+        assert raw_path.is_file()
+        assert summary_path.is_file()
+
+    def test_legacy_import_compatibility(self):
+        assert benchmark.run_repeated_benchmark is runner.run_repeated_benchmark
