@@ -303,7 +303,7 @@ def profile_repeated(
     model: Any,
     X: Any,
     *,
-    repetitions: int = 5,
+    repetitions: int = 1,
     measurements: Sequence[BaseMeasurement] | None = None,
     isolate_process: bool = True,
     worker_timeout_s: float | None = 300.0,

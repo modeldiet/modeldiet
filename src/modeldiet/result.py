@@ -267,6 +267,11 @@ class RepeatedProfileResult:
             "",
             "## Run-level aggregate summary",
             "",
+            (
+                "This report contains one independent repetition."
+                if self.repetitions_requested == 1
+                else f"This report contains {self.repetitions_requested} independent repetitions."
+            ),
             "Statistics below aggregate the corresponding metric once per independent repetition. They do not pool per-prediction observations.",
             "",
             "| Metric | Mean | Median | Std dev | Min | Max | CV (%) | n | P05 | P95 | Unit |",

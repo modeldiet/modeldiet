@@ -34,7 +34,9 @@ class BatchInferenceMeasurement(BaseMeasurement):
 
     name = "batch_inference"
 
-    def __init__(self, batch_sizes: Sequence[int], warmup_iterations: int = 1) -> None:
+    def __init__(
+        self, batch_sizes: Sequence[int] = (1,), warmup_iterations: int = 1
+    ) -> None:
         sizes = tuple(_positive_integer(size, "batch_sizes") for size in batch_sizes)
         if not sizes:
             raise ValueError("batch_sizes must contain at least one batch size")
