@@ -35,7 +35,7 @@ def _measurement(name, values):
 
 
 def _profile(model, p50, p95, p99, rss=20.0, traced=1.0, size=0.5):
-    """Create a sample profiling result for visualization tests."""
+    """Create a profiling result for visualization tests."""
     measurements = {
         "latency": _measurement(
             "latency",
@@ -137,9 +137,9 @@ def comparison_results():
 
 
 class TestOptionalDependencies:
-    """Test visualization dependency isolation and installation guidance."""
+    """Test dependency isolation and installation guidance."""
 
-    def test_import_without_plotly(self):
+    def test_core_package_and_visualization_namespace_do_not_import_plotly(self):
         code = textwrap.dedent("""
             import sys
             import modeldiet
@@ -157,25 +157,25 @@ class TestOptionalDependencies:
 
         assert result.returncode == 0, result.stderr
 
-    # @pytest.mark.skipif(
-    #     HAS_PLOTLY,
-    #     reason="Exercises missing optional dependency",
-    # )
-    def test_missing_plotly_installation_guidance(self):
+    @pytest.mark.skipif(
+        HAS_PLOTLY,
+        reason="exercises missing optional dependency",
+    )
+    def test_visualization_error_explains_install_extra(self):
         from modeldiet.visualization import create_latency_percentile_chart
 
         with pytest.raises(ImportError, match=r"modeldiet\[viz\]"):
             create_latency_percentile_chart({})
 
 
-# @pytest.mark.skipif(
-#     not HAS_PLOTLY,
-#     reason="Requires optional modeldiet[viz] extra",
-# )
+@pytest.mark.skipif(
+    not HAS_PLOTLY,
+    reason="requires optional modeldiet[viz] extra",
+)
 class TestLatencyCharts:
     """Test latency percentile and distribution charts."""
 
-    def test_latency_percentiles(self):
+    def test_percentiles_and_missing_values_are_not_zero(self):
         from modeldiet.visualization import create_latency_percentile_chart
 
         results = {
@@ -194,16 +194,13 @@ class TestLatencyCharts:
     def test_distribution_with_reported_percentiles(self):
         from modeldiet.visualization import create_latency_distribution_chart
 
-        results = {
-            "A": _profile("A", 1, 2, 3),
-        }
+        results = {"A": _profile("A", 1, 2, 3)}
 
         figure = create_latency_distribution_chart(results)
         trace = figure.data[0]
 
         assert list(trace.x) == [1, 2, 3]
         assert trace.name == "Reported percentiles · A"
-
         assert any(
             "reported percentiles only" in annotation.text
             for annotation in figure.layout.annotations
@@ -225,9 +222,7 @@ class TestLatencyCharts:
     def test_single_model(self):
         from modeldiet.visualization import create_latency_percentile_chart
 
-        results = {
-            "Solo": _profile("Solo", 1, 2, 3),
-        }
+        results = {"Solo": _profile("Solo", 1, 2, 3)}
 
         figure = create_latency_percentile_chart(results)
 
@@ -241,50 +236,46 @@ class TestLatencyCharts:
         assert "No model results" in figure.layout.annotations[0].text
 
 
-# @pytest.mark.skipif(
-#     not HAS_PLOTLY,
-#     reason="Requires optional modeldiet[viz] extra",
-# )
+@pytest.mark.skipif(
+    not HAS_PLOTLY,
+    reason="requires optional modeldiet[viz] extra",
+)
 class TestMemoryCharts:
-    """Test process memory and Python allocation charts."""
+    """Test process RSS and Python memory allocation charts."""
 
-    def test_memory_measurements_remain_separate(self):
+    def test_memory_charts_keep_process_rss_and_traced_memory_separate(self):
         from modeldiet.visualization import (
             create_python_memory_chart,
             create_rss_comparison_chart,
         )
 
-        results = {
-            "A": _profile("A", 1, 2, 3),
-        }
+        results = {"A": _profile("A", 1, 2, 3)}
 
         rss_figure = create_rss_comparison_chart(results)
         allocation_figure = create_python_memory_chart(results)
 
-        expected_traces = [
+        expected_trace_names = [
             "Before inference",
             "After inference",
             "RSS change",
         ]
 
-        assert [trace.name for trace in rss_figure.data] == expected_traces
+        assert [trace.name for trace in rss_figure.data] == expected_trace_names
         assert list(rss_figure.data[0].x) == ["A"]
         assert list(allocation_figure.data[0].y) == [1.0]
 
 
-# @pytest.mark.skipif(
-#     not HAS_PLOTLY,
-#     reason="Requires optional modeldiet[viz] extra",
-# )
+@pytest.mark.skipif(
+    not HAS_PLOTLY,
+    reason="requires optional modeldiet[viz] extra",
+)
 class TestHTMLReport:
     """Test HTML report generation and JSON exports."""
 
     def test_html_report(self, tmp_path):
         from modeldiet.visualization import write_html_report
 
-        results = {
-            "Solo": _profile("Solo", 1, 2, 3),
-        }
+        results = {"Solo": _profile("Solo", 1, 2, 3)}
 
         report_path = write_html_report(
             results,
@@ -294,7 +285,6 @@ class TestHTMLReport:
 
         content = report_path.read_text(encoding="utf-8")
 
-        # Report navigation and layout.
         assert 'role="tablist"' in content
         assert ">Latency</button>" in content
         assert 'id="panel-memory"' in content
@@ -305,25 +295,21 @@ class TestHTMLReport:
         assert 'value="compare"' in content
         assert 'id="tab-metrics"' in content
 
-        # Metric cards and embedded charts.
         assert content.count('class="metric-card"') == 11
         assert "Plotly.newPlot" in content
         assert 'src="https://cdn.plot.ly' not in content
-
-        # Environment metadata.
         assert "python version" in content.lower()
 
-        # JSON export.
         json_path = tmp_path / "results.json"
         exported_results = json.loads(json_path.read_text(encoding="utf-8"))
 
         assert exported_results["Solo"]["model_class"] == "Solo"
 
 
-# @pytest.mark.skipif(
-#     not HAS_PLOTLY,
-#     reason="Requires optional modeldiet[viz] extra",
-# )
+@pytest.mark.skipif(
+    not HAS_PLOTLY,
+    reason="requires optional modeldiet[viz] extra",
+)
 class TestModelDietVisualizer:
     """Test the public visualization interface."""
 
@@ -364,7 +350,6 @@ class TestModelDietVisualizer:
 
     def test_report_preserves_theme(self, visualizer, tmp_path):
         report_path = visualizer.generate_report(tmp_path / "dark.html")
-
         content = report_path.read_text(encoding="utf-8")
 
         assert "#111827" in content
