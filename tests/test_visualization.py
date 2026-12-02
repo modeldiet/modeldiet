@@ -157,10 +157,10 @@ class TestOptionalDependencies:
 
         assert result.returncode == 0, result.stderr
 
-    @pytest.mark.skipif(
-        HAS_PLOTLY,
-        reason="Exercises missing optional dependency",
-    )
+    # @pytest.mark.skipif(
+    #     HAS_PLOTLY,
+    #     reason="Exercises missing optional dependency",
+    # )
     def test_missing_plotly_installation_guidance(self):
         from modeldiet.visualization import create_latency_percentile_chart
 
@@ -168,10 +168,10 @@ class TestOptionalDependencies:
             create_latency_percentile_chart({})
 
 
-@pytest.mark.skipif(
-    not HAS_PLOTLY,
-    reason="Requires optional modeldiet[viz] extra",
-)
+# @pytest.mark.skipif(
+#     not HAS_PLOTLY,
+#     reason="Requires optional modeldiet[viz] extra",
+# )
 class TestLatencyCharts:
     """Test latency percentile and distribution charts."""
 
@@ -241,10 +241,10 @@ class TestLatencyCharts:
         assert "No model results" in figure.layout.annotations[0].text
 
 
-@pytest.mark.skipif(
-    not HAS_PLOTLY,
-    reason="Requires optional modeldiet[viz] extra",
-)
+# @pytest.mark.skipif(
+#     not HAS_PLOTLY,
+#     reason="Requires optional modeldiet[viz] extra",
+# )
 class TestMemoryCharts:
     """Test process memory and Python allocation charts."""
 
@@ -272,10 +272,10 @@ class TestMemoryCharts:
         assert list(allocation_figure.data[0].y) == [1.0]
 
 
-@pytest.mark.skipif(
-    not HAS_PLOTLY,
-    reason="Requires optional modeldiet[viz] extra",
-)
+# @pytest.mark.skipif(
+#     not HAS_PLOTLY,
+#     reason="Requires optional modeldiet[viz] extra",
+# )
 class TestHTMLReport:
     """Test HTML report generation and JSON exports."""
 
@@ -320,10 +320,10 @@ class TestHTMLReport:
         assert exported_results["Solo"]["model_class"] == "Solo"
 
 
-@pytest.mark.skipif(
-    not HAS_PLOTLY,
-    reason="Requires optional modeldiet[viz] extra",
-)
+# @pytest.mark.skipif(
+#     not HAS_PLOTLY,
+#     reason="Requires optional modeldiet[viz] extra",
+# )
 class TestModelDietVisualizer:
     """Test the public visualization interface."""
 
