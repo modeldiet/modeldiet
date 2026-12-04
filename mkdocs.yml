@@ -1,0 +1,29 @@
+site_name: ModelDiet
+site_description: Profile the latency and memory of Python functions and fitted estimators.
+site_url: https://modeldiet.github.io/modeldiet/
+repo_url: https://github.com/modeldiet/modeldiet
+edit_uri: edit/master/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Function profiling: function_profiling.md
+  - Model profiling: model_profiling.md
+  - Command-line interface: cli.md
+  - Measurements: measurements.md
+  - API reference: api.md
+  - Architecture: architecture.md
+  - Learning guide: learning_guide.md
+  - Migration: migration.md
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
