@@ -1,43 +1,60 @@
-# Measurements and interpretation
-
-Each built-in measurement runs its own prediction pass. The default profile contains latency only. Additional measurements run only when explicitly selected.
+# Measurements and units
 
 ## Latency
 
-`LatencyMeasurement` performs an optional warmup (one prediction by default), then calls `predict()` for each row as a batch of one. It uses `time.perf_counter()` and does not enable `tracemalloc` during timing.
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `mean_ms` | ms | Arithmetic mean of measured calls. |
+| `p50_ms` | ms | Median of measured calls. |
+| `p90_ms`, `p95_ms`, `p99_ms` | ms | Linear interpolation at index `(n - 1) × percentile_fraction` in the sorted times. |
+| `execution_count` | count | Total measured calls across passes. Warmups are excluded. |
+
+Dedicated timing uses `time.perf_counter_ns()` and divides by one million.
+Estimator slices are created outside the timed interval. Timer overhead,
+Python dispatch, the workload itself, and disposing of temporary return values
+can influence very short call times. A single observation gives the same value
+at every percentile. With a few observations, a tail percentile depends heavily
+on the slowest calls. CPU scheduling, background work, model state, caches,
+and ambient process instrumentation can all affect the numbers.
+
+The execution mode identifies a function invocation, single-sample prediction,
+or batch prediction call. Batch latency describes one call across at most the
+configured number of rows. The decorator's duration includes active memory
+monitoring. Dedicated measurement leaves the caller's existing tracing state
+alone.
+
+## Memory
 
 | Field | Unit | Meaning |
 | --- | --- | --- |
-| `mean_ms` | ms | Arithmetic mean of single-row prediction durations. |
-| `p50_ms` | ms | 50th percentile (median) duration. |
-| `p90_ms` | ms | 90th percentile duration. |
-| `p95_ms` | ms | 95th percentile duration. |
-| `p99_ms` | ms | 99th percentile duration. |
-| `sample_count` | count | Number of rows timed; does not include warmup predictions. |
+| `python_peak_mib` | MiB | Process-wide peak bytes observed by `tracemalloc` during one profiling pass. |
+| `rss_before_mib` | MiB | Whole-process resident set size before the pass and sampler start. |
+| `rss_after_mib` | MiB | Whole-process RSS endpoint after the invocations. |
+| `rss_delta_mib` | MiB | After minus before. The value may be negative. |
+| `rss_peak_mib` | MiB | Maximum of the endpoints and values observed by the sampling thread. |
+| `rss_peak_increase_mib` | MiB | Observed peak minus the initial RSS. |
 
-These measurements describe the supplied sample and environment. They are not latency guarantees and do not include data loading, preprocessing outside `predict()`, network time, or application overhead.
+One MiB is `1024**2` bytes. Python tracing covers allocations visible to
+`tracemalloc`, including some extension allocations when registered with
+Python's tracer. Native allocations outside the trace may still affect RSS.
+Other work in the same process, allocator retention and the instrumentation
+itself can affect both sets of readings. A periodic RSS sampler can miss
+short-lived spikes, particularly if Python code holds the GIL. Existing
+`tracemalloc` sessions are left intact and the dedicated traced measurement
+reports a conflict. Run memory profiles in separate processes when isolation
+from other workload activity is essential.
 
-## Python traced allocation
-
-`TracedAllocationMeasurement` calls `predict()` for each row with Python `tracemalloc` active and reports `traced_peak_inference_allocation_mb` in MiB. It is a separate pass from latency. It excludes allocations in native code that Python's tracing does not observe, so it is not total memory consumption.
-
-## Process resident memory
-
-`ProcessRSSMeasurement` reports `rss_before_inference_mb`, `rss_after_inference_mb`, and `rss_delta_mb`, in MiB. These are process-wide resident set size snapshots around a separate inference pass. They include the Python process and its other loaded data, are not model-only values, and do not capture peak RSS during the pass. The delta can be negative if the process releases memory.
-
-## Pickle representation size
-
-`SerializationMeasurement` serializes the Python model object with `pickle.dumps()` and reports `serialized_model_size_mb` and `serialization_format`. This is a measurement of the in-memory pickle byte representation, not necessarily the model's normal saved artifact size. Python pickle can execute code when loading; do not load untrusted pickle files.
+Select `"python_traced_allocation"` for tracing alone and `"process_rss"`
+for endpoint and peak RSS alone. Select `"memory"` for both in one pass,
+where tracing overhead may affect RSS. In the strategy API, set
+`sampling_interval_ms` to choose the requested polling interval. The default
+is five milliseconds and actual sample intervals depend on scheduling.
 
 ## Environment metadata
 
-Pass `include_environment=True` to collect Python and platform details, CPU counts and frequency, installed NumPy, scikit-learn, and XGBoost versions, RAM, and common thread-related environment variables. This is descriptive context, not a guarantee that two runs are comparable.
-
-## Comparing runs
-
-For a meaningful comparison:
-
-- Use the same representative input rows and preprocessing.
-- Keep model configuration, library versions, hardware, and thread settings consistent.
-- Run under similar system load and repeat profiles if timing stability matters.
-- Compare the same metric with its unit and semantics; do not treat RSS delta as peak memory or per-row latency as throughput.
+When requested, the result includes Python and OS versions, machine
+architecture, physical and logical CPU counts, total system RAM in GiB,
+installed versions for ModelDiet, psutil, NumPy, pandas, scikit-learn and
+XGBoost, and the values of common thread environment variables. Available
+library versions are collected from installed distribution metadata. Unknown
+or unavailable values appear as null in JSON.

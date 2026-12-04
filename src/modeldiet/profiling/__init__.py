@@ -1,21 +1,19 @@
-"""Profiling primitives exposed by Model Diet."""
+"""Strategies for profiling executable workloads."""
 
-from modeldiet.profiling.batch import BatchInferenceMeasurement
-from modeldiet.profiling.measurements import (
-    BaseMeasurement,
-    LatencyMeasurement,
+from modeldiet.profiling.base import BaseMeasurement
+from modeldiet.profiling.latency import LatencyMeasurement
+from modeldiet.profiling.memory import (
+    MemoryMeasurement,
     ProcessRSSMeasurement,
-    SerializationMeasurement,
     TracedAllocationMeasurement,
 )
-from modeldiet.profiling.memory import PeakRSSMeasurement
+from modeldiet.profiling.profiler import Profiler
 
 __all__ = [
     "BaseMeasurement",
-    "BatchInferenceMeasurement",
     "LatencyMeasurement",
-    "PeakRSSMeasurement",
+    "MemoryMeasurement",
     "ProcessRSSMeasurement",
-    "SerializationMeasurement",
+    "Profiler",
     "TracedAllocationMeasurement",
 ]
