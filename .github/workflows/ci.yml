@@ -58,14 +58,14 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install test and demo dependencies
-        run: python -m pip install -e ".[test,demo,viz]"
+      - name: Install test and ML dependencies
+        run: python -m pip install -e ".[test,ml]"
 
       - name: Run tests
         run: python -m pytest -v
 
-  core-only-visualization:
-    name: Core-only visualization optional dependency
+  core-only:
+    name: Core-only imports
     runs-on: ubuntu-latest
 
     steps:
@@ -74,12 +74,12 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-      - name: Install without Plotly
+      - name: Install core and test dependencies
         run: python -m pip install -e ".[test]"
       - name: Verify optional dependency boundary
         run: >-
-          python -m pytest -v tests/test_visualization.py
-          -k "core_package_and_visualization_namespace or visualization_error_explains_install_extra"
+          python -m pytest -v
+          tests/test_api.py::TestPublicAPI::test_core_import_leaves_optional_dependencies_unloaded
 
   coverage:
     name: Coverage (Python 3.14)
@@ -93,8 +93,8 @@ jobs:
           python-version: "3.14"
           cache: pip
 
-      - name: Install test and demo dependencies
-        run: python -m pip install -e ".[test,demo,viz]"
+      - name: Install test and ML dependencies
+        run: python -m pip install -e ".[test,ml]"
 
       - name: Run tests with line and branch coverage
         run: >-
@@ -141,8 +141,8 @@ jobs:
           python -m venv /tmp/modeldiet-wheel
           /tmp/modeldiet-wheel/bin/python -m pip install dist/*.whl
           cd /tmp
-          /tmp/modeldiet-wheel/bin/python -c \
-            "import sys, modeldiet.visualization; from modeldiet import profile, ProfileResult; assert 'plotly' not in sys.modules; print('Wheel import successful')"
+          /tmp/modeldiet-wheel/bin/python -c "from modeldiet import profile, ProfileResult"
+          /tmp/modeldiet-wheel/bin/modeldiet --help
 
       - name: Test source distribution installation
         run: |
@@ -150,5 +150,5 @@ jobs:
           /tmp/modeldiet-sdist/bin/python -m pip install \
             "$GITHUB_WORKSPACE"/dist/*.tar.gz
           cd /tmp
-          /tmp/modeldiet-sdist/bin/python -c \
-            "import sys, modeldiet.visualization; from modeldiet import profile, ProfileResult; assert 'plotly' not in sys.modules; print('Source distribution import successful')"
+          /tmp/modeldiet-sdist/bin/python -c "from modeldiet import profile, ProfileResult"
+          /tmp/modeldiet-sdist/bin/modeldiet --help
